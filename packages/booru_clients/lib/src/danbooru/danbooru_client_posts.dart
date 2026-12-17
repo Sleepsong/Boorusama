@@ -72,10 +72,35 @@ mixin DanbooruClientPosts {
       },
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
+        // Danbooru answers a duplicate md5 with a redirect to the existing post
+        followRedirects: false,
+        validateStatus: (status) =>
+            status != null && status >= 200 && status < 400,
       ),
     );
 
+    final status = response.statusCode ?? 0;
+    if (status >= 300) {
+      final duplicateId = _postIdFromLocation(
+        response.headers.value('location'),
+      );
+
+      throw duplicateId != null
+          ? DanbooruDuplicatePostException(duplicateId)
+          : DioException.badResponse(
+              statusCode: status,
+              requestOptions: response.requestOptions,
+              response: response,
+            );
+    }
+
     return PostDto.fromJson(response.data);
+  }
+
+  int? _postIdFromLocation(String? location) {
+    final id = RegExp(r'/posts/(\d+)').firstMatch(location ?? '')?.group(1);
+
+    return id != null ? int.tryParse(id) : null;
   }
 
   Future<PostVoteDto> votePost({

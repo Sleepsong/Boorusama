@@ -5,6 +5,7 @@ import 'package:kurumi/kurumi.dart';
 import 'package:kurumi/material.dart';
 
 // Project imports:
+import '../../../../boorus/danbooru/posts/uploads/widgets.dart';
 import '../../../../foundation/url_launcher.dart';
 import '../../../configs/config/providers.dart';
 import '../../../configs/config/types.dart';
@@ -52,6 +53,8 @@ class CommonPostButtonsBuilder extends ConsumerWidget {
     final hasStrictSFW = loginDetails?.hasStrictSFW ?? true;
 
     final commonButtons = [
+      if (config != null && ref.canUploadToDanbooru(config))
+        danbooruPostUploadButtonData(context, post: post, source: config),
       if (copy)
         if (config != null && configViewer != null)
           ButtonData(

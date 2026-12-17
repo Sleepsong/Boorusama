@@ -6,6 +6,7 @@ import 'package:kurumi/material.dart';
 import 'package:selection_mode/selection_mode.dart';
 
 // Project imports:
+import '../../../../../boorus/danbooru/posts/uploads/widgets.dart';
 import '../../../../../foundation/url_launcher.dart';
 import '../../../../bookmarks/providers.dart';
 import '../../../../bookmarks/types.dart';
@@ -43,6 +44,7 @@ class GeneralPostContextMenu extends ConsumerWidget {
     final postLinkGenerator = ref.watch(postLinkGeneratorProvider(booruConfig));
     final selectionModeController = SelectionMode.maybeOf(context);
     final feedbackContext = context;
+    final canUpload = ref.canUploadToDanbooru(booruConfig);
 
     final isBookmarkLoading = bookmarkStateAsync.isLoading;
     final downloadNotifier = ref.watch(
@@ -75,6 +77,15 @@ class GeneralPostContextMenu extends ConsumerWidget {
                 downloadNotifier.download(post);
               },
             ),
+            if (canUpload)
+              KurumiContextMenuTile(
+                title: 'Upload to Danbooru'.hc,
+                onTap: () => showDanbooruPostUploadSheet(
+                  feedbackContext,
+                  post: post,
+                  source: booruConfig,
+                ),
+              ),
             if (!isBookmarked)
               KurumiContextMenuTile(
                 title: context.t.post.detail.add_to_bookmark,

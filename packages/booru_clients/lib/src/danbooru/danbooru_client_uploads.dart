@@ -45,4 +45,33 @@ mixin DanbooruClientUploads {
         .map((item) => UploadDto.fromJson(item))
         .toList();
   }
+
+  Future<UploadDto> createUploadFromFile({
+    required MultipartFile file,
+    ProgressCallback? onSendProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await dio.post(
+      '/uploads.json',
+      data: FormData.fromMap({
+        'upload[files][0]': file,
+      }),
+      onSendProgress: onSendProgress,
+      cancelToken: cancelToken,
+    );
+
+    return UploadDto.fromJson(response.data);
+  }
+
+  Future<UploadDto> getUpload(
+    int id, {
+    CancelToken? cancelToken,
+  }) async {
+    final response = await dio.get(
+      '/uploads/$id.json',
+      cancelToken: cancelToken,
+    );
+
+    return UploadDto.fromJson(response.data);
+  }
 }

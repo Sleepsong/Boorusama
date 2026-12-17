@@ -39,6 +39,11 @@ class BooruMenuButtonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final behavior = KurumiTheme.behaviorOf(context);
+    final requiredCount = buttons.where((button) => button.required).length;
+    final maxVisibleButtons = switch (this.maxVisibleButtons) {
+      final int max => max < requiredCount ? requiredCount : max,
+      null => null,
+    };
 
     return KurumiAdaptiveButtonRow.menu(
       buttons: buttons.cast<KurumiButtonData>(),

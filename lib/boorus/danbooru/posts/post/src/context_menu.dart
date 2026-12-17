@@ -19,6 +19,7 @@ import '../../../configs/providers.dart';
 import '../../../favgroups/favgroups/routes.dart';
 import '../../../versions/routes.dart';
 import '../../listing/providers.dart';
+import '../../uploads/widgets.dart';
 import 'danbooru_post.dart';
 
 class DanbooruPostContextMenu extends ConsumerWidget {
@@ -49,6 +50,7 @@ class DanbooruPostContextMenu extends ConsumerWidget {
     final postLinkGenerator = ref.watch(postLinkGeneratorProvider(booruConfig));
     final selectionModeController = SelectionMode.maybeOf(context);
     final feedbackContext = context;
+    final canUpload = ref.canUploadToDanbooru(booruConfig);
 
     return KurumiContextMenu(
       menuItemsBuilder: (context) => [
@@ -69,6 +71,15 @@ class DanbooruPostContextMenu extends ConsumerWidget {
                 .download(post);
           },
         ),
+        if (canUpload)
+          KurumiContextMenuTile(
+            title: 'Upload to Danbooru'.hc,
+            onTap: () => showDanbooruPostUploadSheet(
+              feedbackContext,
+              post: post,
+              source: booruConfig,
+            ),
+          ),
         if (!isBookmarked)
           KurumiContextMenuTile(
             title: context.t.post.detail.add_to_bookmark,

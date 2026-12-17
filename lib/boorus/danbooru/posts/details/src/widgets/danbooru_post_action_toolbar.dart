@@ -20,6 +20,7 @@ import '../../../../configs/providers.dart';
 import '../../../../favgroups/favgroups/routes.dart';
 import '../../../../versions/routes.dart';
 import '../../../post/types.dart';
+import '../../../uploads/widgets.dart';
 import '../../../votes/providers.dart';
 
 class DanbooruInheritedPostActionToolbar extends ConsumerWidget {
@@ -62,6 +63,8 @@ class DanbooruPostActionToolbar extends ConsumerWidget {
     final loginDetails = ref.watch(danbooruLoginDetailsProvider(config));
     final hasLogin = loginDetails.hasLogin();
     final voteId = postVote?.voteId;
+    // Keep share visible when the always-shown upload button is added
+    final uploadSlot = ref.canUploadToDanbooru(config) ? 1 : 0;
 
     return SliverToBoxAdapter(
       child: CommonPostButtonsBuilder(
@@ -71,7 +74,7 @@ class DanbooruPostActionToolbar extends ConsumerWidget {
         configViewer: configViewer,
         builder: (context, buttons) {
           return BooruMenuButtonRow(
-            maxVisibleButtons: hasLogin ? 7 : 4,
+            maxVisibleButtons: (hasLogin ? 7 : 4) + uploadSlot,
             buttons: [
               if (hasLogin)
                 ButtonData(

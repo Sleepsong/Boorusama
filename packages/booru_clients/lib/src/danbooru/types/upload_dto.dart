@@ -71,6 +71,7 @@ class UploadMediaAssetsDto {
     this.sourceUrl,
     this.error,
     this.pageUrl,
+    this.mediaAssetPostId,
   });
 
   factory UploadMediaAssetsDto.fromJson(Map<String, dynamic> json) {
@@ -88,6 +89,10 @@ class UploadMediaAssetsDto {
       sourceUrl: json['source_url'] as String?,
       error: json['error'] as String?,
       pageUrl: json['page_url'] as String?,
+      mediaAssetPostId: switch (json['media_asset']) {
+        {'post': {'id': final int id}} => id,
+        _ => null,
+      },
     );
   }
   final int? id;
@@ -99,4 +104,5 @@ class UploadMediaAssetsDto {
   final String? sourceUrl;
   final String? error;
   final String? pageUrl;
+  final int? mediaAssetPostId;
 }
