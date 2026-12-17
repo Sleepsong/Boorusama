@@ -17,6 +17,7 @@ import '../data/upload_media_fetcher.dart';
 import '../types/post_upload_status.dart';
 import '../types/upload_error_message.dart';
 import '../types/upload_tag_string.dart';
+import 'server_presence_provider.dart';
 
 const _maxProcessingPolls = 60;
 
@@ -103,6 +104,7 @@ class DanbooruPostUploadNotifier extends AutoDisposeNotifier<PostUploadStatus> {
       final asset = _finishedAsset(upload);
 
       if (asset.mediaAssetPostId case final int postId) {
+        _recordOnServer(request, postId);
         _emit(PostUploadDuplicate(postId: postId));
         return;
       }
@@ -117,6 +119,7 @@ class DanbooruPostUploadNotifier extends AutoDisposeNotifier<PostUploadStatus> {
         parentId: request.parentId,
       );
 
+      if (post.id case final int id) _recordOnServer(request, id);
       _emit(switch (post.id) {
         final int id => PostUploadSuccess(postId: id),
         null => const PostUploadFailure(
@@ -124,6 +127,7 @@ class DanbooruPostUploadNotifier extends AutoDisposeNotifier<PostUploadStatus> {
         ),
       });
     } on DanbooruDuplicatePostException catch (e) {
+      _recordOnServer(request, e.postId);
       _emit(PostUploadDuplicate(postId: e.postId));
     } catch (e) {
       _emit(
@@ -134,6 +138,15 @@ class DanbooruPostUploadNotifier extends AutoDisposeNotifier<PostUploadStatus> {
     } finally {
       fetcher.close();
       if (identical(_cancelToken, cancelToken)) _cancelToken = null;
+    }
+  }
+
+  void _recordOnServer(PostUploadRequest request, int postId) {
+    if (_disposed) return;
+    if (normalizeUploadMd5(request.post.md5) case final String md5) {
+      ref
+          .read(danbooruServerPresenceProvider(request.target).notifier)
+          .markPresent(md5, postId);
     }
   }
 

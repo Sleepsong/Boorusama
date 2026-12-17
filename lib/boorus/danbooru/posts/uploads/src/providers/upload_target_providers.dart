@@ -55,6 +55,14 @@ class DanbooruLastUploadTargetIdNotifier extends Notifier<int?> {
   }
 }
 
+final danbooruUploadTargetProvider =
+    Provider.family<BooruConfig?, BooruConfigAuth>(
+      (ref, source) => resolveDanbooruUploadTarget(
+        ref.watch(danbooruUploadTargetsProvider(source)),
+        lastTargetId: ref.watch(danbooruLastUploadTargetIdProvider),
+      ),
+    );
+
 BooruConfig? resolveDanbooruUploadTarget(
   List<BooruConfig> targets, {
   required int? lastTargetId,

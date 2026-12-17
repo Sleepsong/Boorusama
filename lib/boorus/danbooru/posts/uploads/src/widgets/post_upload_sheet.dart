@@ -14,6 +14,7 @@ import '../../../../../../core/posts/rating/types.dart';
 import '../../../../../../core/posts/sources/types.dart';
 import '../../../../../../foundation/url_launcher.dart';
 import '../providers/post_upload_notifier.dart';
+import '../providers/server_presence_provider.dart';
 import '../providers/upload_target_providers.dart';
 import '../types/post_upload_status.dart';
 import '../types/upload_tag_string.dart';
@@ -129,9 +130,9 @@ class _DanbooruPostUploadSheetState
   @override
   Widget build(BuildContext context) {
     final targets = ref.watch(danbooruUploadTargetsProvider(widget.source));
-    final target = resolveDanbooruUploadTarget(
-      targets,
-      lastTargetId: ref.watch(danbooruLastUploadTargetIdProvider),
+    final target = ref.watch(danbooruUploadTargetProvider(widget.source));
+    final existingPostId = ref.watch(
+      danbooruExistingPostIdProvider((widget.source, widget.post.md5)),
     );
     final status = ref.watch(danbooruPostUploadProvider);
     final isBusy = status.isBusy;
@@ -236,6 +237,7 @@ class _DanbooruPostUploadSheetState
                     const SizedBox(height: 16),
                     _StatusView(
                       status: status,
+                      existingPostId: existingPostId,
                       onOpenPost: target != null
                           ? (postId) => _openPost(target, postId)
                           : null,
@@ -332,15 +334,22 @@ class _TargetRow extends ConsumerWidget {
 class _StatusView extends StatelessWidget {
   const _StatusView({
     required this.status,
+    required this.existingPostId,
     required this.onOpenPost,
   });
 
   final PostUploadStatus status;
+  final int? existingPostId;
   final void Function(int postId)? onOpenPost;
 
   @override
   Widget build(BuildContext context) {
     return switch (status) {
+      PostUploadIdle() when existingPostId != null => _ExistingPostRow(
+        message: 'Already on the server as post #$existingPostId'.hc,
+        postId: existingPostId!,
+        onOpenPost: onOpenPost,
+      ),
       PostUploadIdle() || PostUploadSuccess() => const SizedBox.shrink(),
       PostUploadFetchingFile(:final progress) => _ProgressRow(
         label: 'Downloading original file…'.hc,
@@ -356,23 +365,42 @@ class _StatusView extends StatelessWidget {
       PostUploadCreatingPost() => _ProgressRow(
         label: 'Creating post…'.hc,
       ),
-      PostUploadDuplicate(:final postId) => Row(
-        children: [
-          Expanded(
-            child: Text('This file is already post #$postId on the server'.hc),
-          ),
-          if (onOpenPost case final open?)
-            TextButton(
-              onPressed: () => open(postId),
-              child: Text('Open'.hc),
-            ),
-        ],
+      PostUploadDuplicate(:final postId) => _ExistingPostRow(
+        message: 'This file is already post #$postId on the server'.hc,
+        postId: postId,
+        onOpenPost: onOpenPost,
       ),
       PostUploadFailure(:final message) => Text(
         message,
         style: TextStyle(color: context.kurumiColors.dangerText),
       ),
     };
+  }
+}
+
+class _ExistingPostRow extends StatelessWidget {
+  const _ExistingPostRow({
+    required this.message,
+    required this.postId,
+    required this.onOpenPost,
+  });
+
+  final String message;
+  final int postId;
+  final void Function(int postId)? onOpenPost;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Text(message)),
+        if (onOpenPost case final open?)
+          TextButton(
+            onPressed: () => open(postId),
+            child: Text('Open'.hc),
+          ),
+      ],
+    );
   }
 }
 

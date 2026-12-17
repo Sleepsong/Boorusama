@@ -5,12 +5,14 @@ import 'dart:typed_data';
 // Package imports:
 import 'package:booru_clients/danbooru.dart' show DanbooruClient;
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:test/test.dart';
 
 // Project imports:
 import 'package:boorusama/boorus/danbooru/client_provider.dart';
 import 'package:boorusama/boorus/danbooru/posts/uploads/src/data/upload_media_fetcher.dart';
 import 'package:boorusama/boorus/danbooru/posts/uploads/src/providers/post_upload_notifier.dart';
+import 'package:boorusama/boorus/danbooru/posts/uploads/src/providers/server_presence_provider.dart';
 import 'package:boorusama/boorus/danbooru/posts/uploads/src/providers/upload_target_providers.dart';
 import 'package:boorusama/boorus/danbooru/posts/uploads/src/types/post_upload_status.dart';
 import 'package:boorusama/boorus/danbooru/posts/uploads/src/types/upload_tag_string.dart';
@@ -201,7 +203,110 @@ void main() {
         expect(status, PostUploadFailure(message: c.message));
       });
     }
+
+    test('remembers the uploaded file as on the server', () async {
+      final server = _FakeDanbooru(
+        (request) => switch (request) {
+          ('POST', '/uploads.json') => _json(_upload(status: 'completed')),
+          ('POST', '/posts.json') => _json({'id': 42}),
+          _ => _json({}, status: 404),
+        },
+      );
+      final container = _container(server);
+
+      await _runUpload(server, container: container, md5: _md5a);
+
+      expect(
+        container.read(danbooruServerPresenceProvider(_localServer)),
+        {_md5a: 42},
+      );
+    });
   });
+
+  group('Checking whether the server already has a file', () {
+    final hashes = [
+      (
+        description: 'lower-cases an uppercase md5',
+        hash: 'ABCDEF0123456789ABCDEF0123456789',
+        md5: 'abcdef0123456789abcdef0123456789',
+      ),
+      (description: 'ignores a sha256 hash', hash: 'a' * 64, md5: null),
+      (description: 'ignores a missing hash', hash: '', md5: null),
+    ];
+
+    for (final c in hashes) {
+      test(c.description, () {
+        expect(normalizeUploadMd5(c.hash), c.md5);
+      });
+    }
+
+    test('checks files requested together with one lookup and remembers '
+        'the answer', () async {
+      final server = _FakeDanbooru(
+        (request) => switch (request) {
+          ('GET', '/posts.json') => _json([
+            {'id': 1, 'md5': _md5a},
+          ]),
+          _ => _json({}, status: 404),
+        },
+      );
+      final container = _container(server);
+      final presence = danbooruServerPresenceProvider(_localServer);
+
+      container.read(presence.notifier)
+        ..request(_md5a)
+        ..request(_md5b);
+      await _waitFor(() => container.read(presence).length == 2);
+      container.read(presence.notifier).request(_md5a);
+      await _waitFor(() => true);
+
+      expect(container.read(presence), {_md5a: 1, _md5b: null});
+      expect(server.count('GET', '/posts.json'), 1);
+    });
+
+    test('tries again when the server could not be reached', () async {
+      var attempts = 0;
+      final server = _FakeDanbooru(
+        (request) => ++attempts == 1
+            ? ResponseBody.fromString('', 503)
+            : _json([
+                {'id': 1, 'md5': _md5a},
+              ]),
+      );
+      final container = _container(server);
+      final presence = danbooruServerPresenceProvider(_localServer);
+
+      container.read(presence.notifier).request(_md5a);
+      await _waitFor(() => container.read(presence).isNotEmpty);
+
+      expect(container.read(presence), {_md5a: 1});
+      expect(attempts, 2);
+    });
+  });
+}
+
+const _md5a = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const _md5b = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+final _localServer = _danbooruConfig('http://localhost:3000/').auth;
+
+ProviderContainer _container(_FakeDanbooru server) => createContainer(
+  overrides: [
+    danbooruClientProvider.overrideWith((ref, config) => server.client),
+    uploadMediaFetcherProvider.overrideWith(
+      (ref, config) => const _FakeMediaFetcher(),
+    ),
+    danbooruUploadPollIntervalProvider.overrideWithValue(Duration.zero),
+    danbooruPresenceTimingProvider.overrideWithValue(
+      (batchDelay: Duration.zero, retryDelay: Duration.zero),
+    ),
+  ],
+);
+
+Future<void> _waitFor(bool Function() condition) async {
+  for (var i = 0; i < 100 && !condition(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+  await Future<void>.delayed(const Duration(milliseconds: 5));
 }
 
 Tag _tag(String name, TagCategory category) =>
@@ -214,32 +319,28 @@ BooruConfig _danbooruConfig(String url, {String login = 'user'}) =>
       customDownloadFileNameFormat: null,
     ).copyWith(login: login, apiKey: 'key');
 
-Future<PostUploadStatus> _runUpload(_FakeDanbooru server) async {
-  final container = createContainer(
-    overrides: [
-      danbooruClientProvider.overrideWith((ref, config) => server.client),
-      uploadMediaFetcherProvider.overrideWith(
-        (ref, config) => const _FakeMediaFetcher(),
-      ),
-      danbooruUploadPollIntervalProvider.overrideWithValue(Duration.zero),
-    ],
-  );
-  container.listen(danbooruPostUploadProvider, (_, _) {});
+Future<PostUploadStatus> _runUpload(
+  _FakeDanbooru server, {
+  ProviderContainer? container,
+  String md5 = '',
+}) async {
+  final scope = container ?? _container(server);
+  scope.listen(danbooruPostUploadProvider, (_, _) {});
 
-  await container
+  await scope
       .read(danbooruPostUploadProvider.notifier)
       .upload(
         PostUploadRequest(
-          post: DummyPost(id: 1),
+          post: DummyPost(id: 1, md5: md5),
           source: _danbooruConfig('https://danbooru.donmai.us/').auth,
-          target: _danbooruConfig('http://localhost:3000/').auth,
+          target: _localServer,
           tags: const ['artist:foo', 'bar'],
           rating: Rating.sensitive,
           sourceUrl: 'https://example.com/1',
         ),
       );
 
-  return container.read(danbooruPostUploadProvider);
+  return scope.read(danbooruPostUploadProvider);
 }
 
 Map<String, dynamic> _upload({
@@ -300,6 +401,9 @@ class _FakeDanbooru implements HttpClientAdapter {
     dio: Dio(BaseOptions(baseUrl: 'http://localhost:3000'))
       ..httpClientAdapter = this,
   );
+
+  int count(String method, String path) =>
+      _requests.where((r) => r.method == method && r.uri.path == path).length;
 
   Object? formFor(String path) =>
       _requests.where((r) => r.uri.path == path).firstOrNull?.data;

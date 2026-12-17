@@ -78,6 +78,7 @@ abstract final class KurumiIcons {
   static const downloaded = _Symbol(Symbols.download_done);
   static const bulkDownload = _Symbol(Symbols.sim_card_download);
   static const upload = _Symbol(Symbols.upload);
+  static const uploaded = _Symbol(Symbols.cloud_done);
   static const importData = _Symbol(Symbols.file_open);
   static const exportData = _Symbol(Symbols.file_export);
   static const refresh = _Symbol(Symbols.refresh);

@@ -67,6 +67,29 @@ void main() {
         ),
       );
     });
+
+    test('looks up posts by md5 including deleted ones', () async {
+      final server = _FakeServer(
+        (_) => _json([
+          {'id': 1, 'md5': 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'},
+          {'id': 2},
+        ]),
+      );
+
+      final ids = await server.client.getPostIdsByMd5([
+        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      ]);
+
+      final query = server.requests.single.queryParameters;
+      expect(
+        query['tags'],
+        'md5:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,'
+        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb status:any',
+      );
+      expect(query['only'], 'id,md5');
+      expect(ids, {'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa': 1});
+    });
   });
 }
 

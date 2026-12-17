@@ -8,6 +8,7 @@ import 'package:kurumi/material.dart';
 import '../../../../../../core/configs/config/types.dart';
 import '../../../../../../core/posts/post/types.dart';
 import '../../../../../../core/widgets/adaptive_button_row.dart';
+import '../providers/server_presence_provider.dart';
 import '../providers/upload_target_providers.dart';
 import 'post_upload_sheet.dart';
 
@@ -29,28 +30,45 @@ ButtonData danbooruPostUploadButtonData(
 
   return ButtonData(
     required: true,
-    widget: DanbooruPostUploadButton(onPressed: open),
+    widget: DanbooruPostUploadButton(
+      post: post,
+      source: source,
+      onPressed: open,
+    ),
     title: 'Upload to Danbooru'.hc,
     onTap: open,
   );
 }
 
-class DanbooruPostUploadButton extends StatelessWidget {
+class DanbooruPostUploadButton extends ConsumerWidget {
   const DanbooruPostUploadButton({
+    required this.post,
+    required this.source,
     required this.onPressed,
     super.key,
   });
 
+  final Post post;
+  final BooruConfigAuth source;
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final existingPostId = ref.watch(
+      danbooruExistingPostIdProvider((source, post.md5)),
+    );
+
     return KurumiTooltip(
-      message: 'Upload to Danbooru'.hc,
+      message: switch (existingPostId) {
+        null => 'Upload to Danbooru'.hc,
+        final id => 'Already uploaded as post #$id'.hc,
+      },
       child: IconButton(
         splashRadius: 16,
         onPressed: onPressed,
-        icon: const KurumiIcon(KurumiIcons.upload),
+        icon: KurumiIcon(
+          existingPostId == null ? KurumiIcons.upload : KurumiIcons.uploaded,
+        ),
       ),
     );
   }

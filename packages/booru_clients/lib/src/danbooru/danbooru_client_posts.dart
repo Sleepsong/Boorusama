@@ -43,6 +43,31 @@ mixin DanbooruClientPosts {
     );
   }
 
+  Future<Map<String, int>> getPostIdsByMd5(
+    Iterable<String> md5s, {
+    CancelToken? cancelToken,
+  }) async {
+    final hashes = md5s.map((e) => e.toLowerCase()).toSet();
+    if (hashes.isEmpty) return const {};
+
+    final response = await dio.get(
+      '/posts.json',
+      queryParameters: {
+        // status:any also matches deleted posts, which still block re-uploads
+        'tags': 'md5:${hashes.join(',')} status:any',
+        'limit': hashes.length,
+        'only': 'id,md5',
+      },
+      cancelToken: cancelToken,
+    );
+
+    return {
+      for (final item in response.data as List? ?? const [])
+        if (item case {'id': final int id, 'md5': final String md5})
+          md5.toLowerCase(): id,
+    };
+  }
+
   Future<PostDto> createPost({
     required int mediaAssetId,
     required String rating,

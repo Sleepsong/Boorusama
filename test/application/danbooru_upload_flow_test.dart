@@ -6,15 +6,18 @@ import 'dart:typed_data';
 import 'package:booru_clients/danbooru.dart' show DanbooruClient;
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kurumi/kurumi.dart' show KurumiTooltip;
 import 'package:material_ui/material_ui.dart' show TextField;
 
 // Project imports:
 import 'package:boorusama/boorus/danbooru/client_provider.dart';
 import 'package:boorusama/boorus/danbooru/posts/uploads/src/data/upload_media_fetcher.dart';
 import 'package:boorusama/boorus/danbooru/posts/uploads/src/providers/post_upload_notifier.dart';
+import 'package:boorusama/boorus/danbooru/posts/uploads/src/providers/server_presence_provider.dart';
 import 'package:boorusama/boorus/danbooru/posts/uploads/src/widgets/post_upload_sheet.dart';
 import 'package:boorusama/boorus/danbooru/posts/uploads/widgets.dart';
 import 'package:boorusama/core/posts/post/types.dart';
+import 'package:boorusama/core/posts/post/widgets.dart';
 
 import 'support/fake_booru_backend.dart';
 import 'support/headless_app_harness.dart';
@@ -84,6 +87,36 @@ void main() {
   });
 
   testWidgets(
+    'posts the server already has are marked in the grid and the viewer',
+    (tester) async {
+      final server = _FakeDanbooruServer(postsByMd5: {_md5: 77});
+      final harness = await _mount(tester, server, md5s: {101: _md5});
+      final badge = find.descendant(
+        of: find.byType(DanbooruServerPresenceBadge),
+        matching: find.byType(ImageOverlayIcon),
+      );
+
+      await harness.pumpUntilFound(badge);
+      expect(badge, findsOneWidget);
+
+      await harness.driver.openPost(101);
+      await harness.pumpUntilFound(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is KurumiTooltip &&
+              widget.message == 'Already uploaded as post #77',
+        ),
+      );
+      await harness.driver.tapAndSettle(find.byType(DanbooruPostUploadButton));
+
+      expect(
+        find.text('Already on the server as post #77'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
     'the upload button is hidden without another Danbooru profile that has '
     'credentials',
     (tester) async {
@@ -100,12 +133,25 @@ void main() {
   );
 }
 
+const _md5 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
 Future<HeadlessAppHarness> _mount(
   WidgetTester tester,
   _FakeDanbooruServer server, {
   bool targetHasCredentials = true,
+  Map<int, String> md5s = const {},
 }) {
   final backend = FakeBooruBackend();
+  for (final (index, post) in backend.posts.indexed) {
+    if (md5s[post.id] case final md5?) {
+      backend.posts[index] = TestPost(
+        id: post.id,
+        tags: post.tags,
+        source: post.source,
+        md5: md5,
+      );
+    }
+  }
   final target = targetHasCredentials
       ? backend.configB.copyWith(login: 'user', apiKey: 'key')
       : backend.configB;
@@ -120,6 +166,9 @@ Future<HeadlessAppHarness> _mount(
         (ref, config) => const _FakeMediaFetcher(),
       ),
       danbooruUploadPollIntervalProvider.overrideWithValue(Duration.zero),
+      danbooruPresenceTimingProvider.overrideWithValue(
+        (batchDelay: Duration.zero, retryDelay: Duration.zero),
+      ),
     ],
   );
 }
@@ -147,9 +196,10 @@ class _FakeMediaFetcher implements UploadMediaFetcher {
 }
 
 class _FakeDanbooruServer implements HttpClientAdapter {
-  _FakeDanbooruServer({this.existingPostId});
+  _FakeDanbooruServer({this.existingPostId, this.postsByMd5 = const {}});
 
   final int? existingPostId;
+  final Map<String, int> postsByMd5;
   Map<String, dynamic>? createdPost;
 
   DanbooruClient get client => DanbooruClient(
@@ -182,6 +232,11 @@ class _FakeDanbooruServer implements HttpClientAdapter {
           },
         ],
       }),
+      ('GET', '/posts.json') => _json([
+        for (final MapEntry(key: md5, value: id) in postsByMd5.entries)
+          if ((options.queryParameters['tags'] as String).contains(md5))
+            {'id': id, 'md5': md5},
+      ]),
       ('POST', '/posts.json') => () {
         createdPost = Map<String, dynamic>.from(options.data as Map);
         return _json({'id': 42});

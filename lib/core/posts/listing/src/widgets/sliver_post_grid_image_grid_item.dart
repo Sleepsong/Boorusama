@@ -6,6 +6,8 @@ import 'package:kurumi/material.dart';
 import 'package:selection_mode/selection_mode.dart';
 
 // Project imports:
+import '../../../../../boorus/danbooru/posts/uploads/providers.dart';
+import '../../../../../boorus/danbooru/posts/uploads/widgets.dart';
 import '../../../../boorus/engine/providers.dart';
 import '../../../../configs/config/providers.dart';
 import '../../../../configs/gesture/types.dart';
@@ -83,6 +85,9 @@ class SliverPostGridImageGridItem<T extends Post> extends ConsumerWidget {
       imageListingSettingsProvider.select((v) => v.imageListType),
     );
 
+    final hasUploadTarget =
+        ref.watch(danbooruUploadTargetProvider(auth)) != null;
+
     return GestureDetector(
       onLongPress: gestures.canLongPress && booruRepo != null
           ? () => booruRepo.handlePostGesture(
@@ -94,7 +99,11 @@ class SliverPostGridImageGridItem<T extends Post> extends ConsumerWidget {
       child: Stack(
         children: [
           ImageGridItem(
-            leadingIcons: leadingIcons,
+            leadingIcons: [
+              ...?leadingIcons,
+              if (hasUploadTarget)
+                DanbooruServerPresenceBadge(post: post, source: auth),
+            ],
             borderRadius: BorderRadius.circular(imageBorderRadius),
             isGif: post.isGif,
             isAI: post.isAI,
