@@ -13,6 +13,7 @@ import '../widgets/additional_blacklisted_tags.dart';
 import '../widgets/default_booru_rating_options_tile.dart';
 import '../widgets/effective_tag_preview.dart';
 import '../widgets/enable_additional_blacklist_switch.dart';
+import '../widgets/new_post_indicators_switch.dart';
 
 class DefaultBooruConfigSearchView extends ConsumerWidget {
   const DefaultBooruConfigSearchView({
@@ -131,6 +132,8 @@ class BooruConfigSearchView extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
+          const Divider(),
+          const NewPostIndicatorsSwitch(),
           const Divider(),
           const EnableAdditionalBlacklistSwitch(),
           const SizedBox(height: 12),

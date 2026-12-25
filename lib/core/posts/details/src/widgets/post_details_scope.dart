@@ -11,6 +11,7 @@ import 'package:kurumi/material.dart';
 
 // Project imports:
 import '../../../../../foundation/display.dart';
+import '../../../../search/new_posts/providers.dart';
 import '../../../../settings/providers.dart';
 import '../../../details_pageview/widgets.dart';
 import '../../../post/types.dart';
@@ -211,6 +212,13 @@ class _PostDetailsLayoutSwitcherState<T extends Post>
     }
     _feed.focusedPostId.value = _controller.currentPost.value.id;
     _loadMoreIfNearEnd();
+    _markSeen(_controller.currentPost.value.id);
+  }
+
+  void _markSeen(int postId) {
+    final newPosts = ref.read(newPostsSessionProvider.notifier);
+    // This also runs from initState, where providers can't change
+    unawaited(Future.microtask(() => newPosts.markSeen(postId)));
   }
 
   Future<void> _waitForNextPage() {

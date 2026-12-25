@@ -10,6 +10,7 @@ import '../../../../../../core/widgets/widgets.dart';
 import '../../../../../foundation/display/media_query_utils.dart';
 import '../../../../../foundation/platform.dart';
 import '../../../landing/landing.dart';
+import '../../../new_posts/widgets.dart';
 import '../../../selected_tags/types.dart';
 import '../types/search_history.dart';
 
@@ -87,6 +88,7 @@ class SearchHistorySection extends ConsumerWidget {
                             ),
                             contentPadding: const EdgeInsets.only(left: 8),
                             onTap: () => onHistoryTap(item),
+                            trailing: NewPostCountChip(history: item),
                             minTileHeight:
                                 ref.watch(appPlatformProvider).isDesktop
                                 ? 0

@@ -11,6 +11,7 @@ import '../../../../../boorus/danbooru/posts/uploads/widgets.dart';
 import '../../../../boorus/engine/providers.dart';
 import '../../../../configs/config/providers.dart';
 import '../../../../configs/gesture/types.dart';
+import '../../../../search/new_posts/widgets.dart';
 import '../../../../settings/providers.dart';
 import '../../../post/tags.dart';
 import '../../../post/types.dart';
@@ -87,6 +88,7 @@ class SliverPostGridImageGridItem<T extends Post> extends ConsumerWidget {
 
     final hasUploadTarget =
         ref.watch(danbooruUploadTargetProvider(auth)) != null;
+    final newPostsOwner = NewPostsScope.maybeOwnerOf(context);
 
     return GestureDetector(
       onLongPress: gestures.canLongPress && booruRepo != null
@@ -101,6 +103,8 @@ class SliverPostGridImageGridItem<T extends Post> extends ConsumerWidget {
           ImageGridItem(
             leadingIcons: [
               ...?leadingIcons,
+              if (newPostsOwner != null)
+                NewPostBadge(owner: newPostsOwner, postId: post.id),
               if (hasUploadTarget)
                 DanbooruServerPresenceBadge(post: post, source: auth),
             ],

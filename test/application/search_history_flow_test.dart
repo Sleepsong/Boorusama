@@ -13,6 +13,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:boorusama/core/cache/misc_data_store.dart';
 import 'package:boorusama/core/search/histories/src/data/repo_sqlite.dart';
 import 'package:boorusama/core/search/landing/landing.dart';
+import 'package:boorusama/core/search/new_posts/widgets.dart';
 import 'package:boorusama/core/search/histories/src/widgets/full_history_view.dart';
 import 'package:boorusama/core/search/histories/src/widgets/search_history_section.dart';
 import 'package:boorusama/core/search/search/src/widgets/desktop_search_bar.dart';
@@ -23,11 +24,45 @@ import 'package:boorusama/core/search/search/src/widgets/search_button.dart';
 import 'package:boorusama/core/search/search/src/widgets/selected_tag_chip.dart';
 
 import '../support/fakes/memory_repositories.dart';
+import '../support/fakes/test_post.dart';
 import 'support/app_flow_finders.dart';
 import 'support/headless_app_harness.dart';
 import 'support/keyboard_flow_driver.dart' show kDesktopViewport;
 
 void main() {
+  testWidgets(
+    'a tag in history shows how many posts it got since it was last viewed, '
+    'and they stay marked in the results until opened',
+    (tester) async {
+      final app = await _SearchHistoryApp.mount(tester);
+
+      await app.search(['cat']);
+      app.harness.booruBackend.posts.insert(
+        0,
+        TestPost(id: 103, tags: const {'cat'}),
+      );
+      await app.openSearch();
+      await app.harness.pumpUntilFound(
+        find.descendant(
+          of: find.byType(NewPostCountChip),
+          matching: find.text('+1'),
+        ),
+      );
+
+      await app.tapHistory('cat');
+      await app.runSearch();
+      await app.harness.pumpUntilFound(_newBadge(103));
+      expect(_newBadge(101), findsNothing);
+
+      await app.harness.driver.openPost(103);
+      await app.harness.driver.goBack();
+      await app.harness.pumpUntil(
+        () => _newBadge(103).evaluate().isEmpty,
+        description: 'the opened post to lose its NEW badge',
+      );
+    },
+  );
+
   testWidgets(
     'searching again from history restores the tag, repeats the request, '
     'and keeps a single entry at the top',
@@ -42,8 +77,10 @@ void main() {
       await app.tapHistory('cat');
       expect(app.selectedTags(), ['cat']);
 
+      // Opening search also checks history tags for new posts
+      final before = app.postQueries.where((q) => q == 'cat').length;
       await app.runSearch();
-      expect(app.postQueries.where((q) => q == 'cat'), hasLength(2));
+      expect(app.postQueries.where((q) => q == 'cat'), hasLength(before + 1));
 
       await app.goHome();
       await app.openSearch();
@@ -322,6 +359,13 @@ Database _openHistoryDb() {
 
 /// Drives search history through the real SQLite store, which orders entries
 /// by last use and merges repeats, unlike the in-memory fake.
+Finder _newBadge(int postId) => find.descendant(
+  of: find.byWidgetPredicate(
+    (widget) => widget is NewPostBadge && widget.postId == postId,
+  ),
+  matching: find.text('NEW'),
+);
+
 final class _SearchHistoryApp {
   _SearchHistoryApp._(this.tester, this.harness);
 

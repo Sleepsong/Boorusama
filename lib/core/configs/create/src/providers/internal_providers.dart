@@ -223,4 +223,7 @@ class EditBooruConfigNotifier
   void updateProfileIcon(
     ProfileIconConfigs? profileIcon,
   ) => state = state.copyWith(profileIcon: () => profileIcon);
+
+  void updateNewPostIndicators(bool enabled) =>
+      state = state.copyWith(newPostIndicators: () => enabled);
 }

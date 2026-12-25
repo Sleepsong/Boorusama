@@ -78,6 +78,7 @@ extension BooruConfigDataConverter on BooruConfigData? {
       profileIcon: ProfileIconConfigs.tryParse(
         booruConfigData.profileIcon,
       ),
+      newPostIndicators: booruConfigData.newPostIndicators,
     );
   }
 }
@@ -114,6 +115,7 @@ extension BooruConfigConverter on BooruConfig {
       tooltipDisplayMode: tooltipDisplayMode?.toData(),
       networkSettings: networkSettings?.toJsonString(),
       profileIcon: profileIcon?.toJsonString(),
+      newPostIndicators: newPostIndicators,
     );
   }
 }

@@ -46,6 +46,7 @@ class BooruConfigData extends Equatable {
     required this.tooltipDisplayMode,
     required this.networkSettings,
     required this.profileIcon,
+    this.newPostIndicators,
   });
 
   factory BooruConfigData.anonymous({
@@ -126,6 +127,10 @@ class BooruConfigData extends Equatable {
         tooltipDisplayMode: json['tooltipDisplayMode'] as int?,
         networkSettings: json['network'] as String?,
         profileIcon: json['profileIcon'] as String?,
+        newPostIndicators: switch (json['newPostIndicators']) {
+          final bool value => value,
+          _ => null,
+        },
       );
     } catch (e) {
       return null;
@@ -163,6 +168,7 @@ class BooruConfigData extends Equatable {
       'tooltipDisplayMode': tooltipDisplayMode,
       'network': ?networkSettings,
       'profileIcon': ?profileIcon,
+      'newPostIndicators': ?newPostIndicators,
     };
   }
 
@@ -195,6 +201,7 @@ class BooruConfigData extends Equatable {
   final int? tooltipDisplayMode;
   final String? networkSettings;
   final String? profileIcon;
+  final bool? newPostIndicators;
 
   @override
   List<Object?> get props => [
@@ -227,6 +234,7 @@ class BooruConfigData extends Equatable {
     tooltipDisplayMode,
     networkSettings,
     profileIcon,
+    newPostIndicators,
   ];
 }
 
@@ -307,6 +315,7 @@ extension BooruConfigDataCopyWith on BooruConfigData {
     TooltipDisplayMode? Function()? tooltipDisplayMode,
     NetworkSettings? Function()? networkSettings,
     ProfileIconConfigs? Function()? profileIcon,
+    bool? Function()? newPostIndicators,
   }) {
     return BooruConfigData(
       booruId: booruId ?? this.booruId,
@@ -373,6 +382,9 @@ extension BooruConfigDataCopyWith on BooruConfigData {
       profileIcon: profileIcon != null
           ? profileIcon()?.toJsonString()
           : this.profileIcon,
+      newPostIndicators: newPostIndicators != null
+          ? newPostIndicators()
+          : this.newPostIndicators,
     );
   }
 }

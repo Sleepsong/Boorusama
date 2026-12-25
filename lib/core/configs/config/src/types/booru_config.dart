@@ -65,6 +65,7 @@ class BooruConfig extends Equatable {
     required this.tooltipDisplayMode,
     this.networkSettings,
     this.profileIcon,
+    this.newPostIndicators,
   });
 
   factory BooruConfig.fromJson(Map<String, dynamic> json) {
@@ -129,6 +130,10 @@ class BooruConfig extends Equatable {
       ),
       networkSettings: NetworkSettings.tryParse(json['network']),
       profileIcon: ProfileIconConfigs.tryParse(json['profileIcon']),
+      newPostIndicators: switch (json['newPostIndicators']) {
+        final bool value => value,
+        _ => null,
+      },
     );
   }
 
@@ -228,6 +233,9 @@ class BooruConfig extends Equatable {
   final NetworkSettings? networkSettings;
   final ProfileIconConfigs? profileIcon;
 
+  /// Counts of new posts for history tags and NEW badges; null means on.
+  final bool? newPostIndicators;
+
   BooruConfig copyWith({
     ThumbnailActions? thumbnailActions,
     String? url,
@@ -239,6 +247,7 @@ class BooruConfig extends Equatable {
     LayoutConfigs? Function()? layout,
     TooltipDisplayMode? tooltipDisplayMode,
     NetworkSettings? Function()? networkSettings,
+    bool? Function()? newPostIndicators,
   }) {
     return BooruConfig(
       id: id,
@@ -274,6 +283,9 @@ class BooruConfig extends Equatable {
       networkSettings: networkSettings != null
           ? networkSettings()
           : this.networkSettings,
+      newPostIndicators: newPostIndicators != null
+          ? newPostIndicators()
+          : this.newPostIndicators,
     );
   }
 
@@ -309,6 +321,7 @@ class BooruConfig extends Equatable {
     tooltipDisplayMode,
     networkSettings,
     profileIcon,
+    newPostIndicators,
   ];
 
   @override
@@ -349,6 +362,7 @@ class BooruConfig extends Equatable {
       'tooltipDisplayMode': ?tooltipDisplayMode?.toData(),
       'network': networkSettings?.toJson(),
       'profileIcon': profileIcon?.toJson(),
+      'newPostIndicators': ?newPostIndicators,
     };
   }
 }

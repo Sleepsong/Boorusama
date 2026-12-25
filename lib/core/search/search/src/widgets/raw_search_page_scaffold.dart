@@ -1,4 +1,5 @@
 // Dart imports:
+import 'dart:async';
 import 'dart:math';
 
 // Package imports:
@@ -13,6 +14,7 @@ import 'package:selection_mode/selection_mode.dart';
 import '../../../../../foundation/utils/stream/text_editing_controller_utils.dart';
 import '../../../../analytics/providers.dart';
 import '../../../../analytics/types.dart';
+import '../../../../configs/config/providers.dart';
 import '../../../../posts/listing/providers.dart';
 import '../../../../posts/listing/types.dart';
 import '../../../../posts/listing/widgets.dart';
@@ -20,6 +22,8 @@ import '../../../../posts/post/types.dart';
 import '../../../../settings/providers.dart';
 import '../../../../widgets/widgets.dart';
 import '../../../histories/providers.dart';
+import '../../../new_posts/providers.dart';
+import '../../../new_posts/widgets.dart';
 import '../../../selected_tags/providers.dart';
 import '../../../selected_tags/types.dart';
 import '../routes/params.dart';
@@ -119,9 +123,13 @@ class _SearchPageScaffoldState<T extends Post>
 
   var _hasScrolledToInitialPosition = false;
 
+  late final NewPostsSessionNotifier _newPosts;
+  StreamSubscription<PostControllerEvent>? _newPostsSubscription;
+
   @override
   void initState() {
     super.initState();
+    _newPosts = ref.read(newPostsSessionProvider.notifier);
 
     if (widget.initialPage != null) {
       _controller.skipToResultWithTag(
@@ -217,6 +225,10 @@ class _SearchPageScaffoldState<T extends Post>
     );
 
     _subscriptions.dispose();
+    _newPostsSubscription?.cancel();
+    final newPosts = _newPosts;
+    // Providers can't change while the tree is being torn down
+    unawaited(Future.microtask(() => newPosts.end(this)));
     _scrollController.dispose();
     _searchBarAnimController.dispose();
 
@@ -239,6 +251,19 @@ class _SearchPageScaffoldState<T extends Post>
           }
         });
       }
+
+      _newPostsSubscription?.cancel();
+      _newPostsSubscription = controller.events.listen((event) {
+        // Only the first page shows the newest posts
+        if (event is PostControllerRefreshCompleted && controller.page == 1) {
+          _newPosts.onResultsLoaded(
+            owner: this,
+            config: ref.readConfigAuth,
+            rawTags: _tagsController.rawTags,
+            postIds: controller.allItems.map((post) => post.id),
+          );
+        }
+      });
 
       _postController = controller;
       widget.onPostControllerCreated(controller);
@@ -302,6 +327,16 @@ class _SearchPageScaffoldState<T extends Post>
     );
     final searchBarPosition = ref.watch(searchBarPositionProvider);
 
+    return NewPostsScope(
+      owner: this,
+      child: _buildResultScrollListener(persistentSearchBar, searchBarPosition),
+    );
+  }
+
+  Widget _buildResultScrollListener(
+    bool persistentSearchBar,
+    SearchBarPosition searchBarPosition,
+  ) {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (persistentSearchBar) return false;

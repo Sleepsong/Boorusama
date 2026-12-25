@@ -117,7 +117,9 @@ void main() {
       await flow.driver.addSearchTag('-dog');
 
       await flow.openQueryMenu();
-      await flow.driver.tapText(appStrings(tester).post.detail.add_to_favorites);
+      await flow.driver.tapText(
+        appStrings(tester).post.detail.add_to_favorites,
+      );
       await flow.harness.pumpUntilFound(_picker);
       await flow.tapInPicker(appStrings(tester).favorite_tags.picker.new_list);
       await flow.harness.pumpUntilFound(_createListSheet);
@@ -164,7 +166,9 @@ void main() {
       await flow.driver.addSearchTag('dog');
 
       await flow.openQueryMenu();
-      await flow.driver.tapText(appStrings(tester).post.detail.add_to_favorites);
+      await flow.driver.tapText(
+        appStrings(tester).post.detail.add_to_favorites,
+      );
       await flow.harness.pumpUntilFound(_picker);
       for (final list in c.checked) {
         await flow.tapInPicker(list);
@@ -196,7 +200,9 @@ void main() {
       await flow.driver.addSearchTag('dog');
 
       await flow.openQueryMenu();
-      await flow.driver.tapText(appStrings(tester).post.detail.add_to_favorites);
+      await flow.driver.tapText(
+        appStrings(tester).post.detail.add_to_favorites,
+      );
       await flow.harness.pumpUntilFound(_picker);
       await flow.tapInPicker('artists');
       await flow.driver.tapAndSettle(
@@ -207,7 +213,9 @@ void main() {
       );
 
       expect(_picker, findsOneWidget);
-      await flow.driver.tapText(appStrings(tester).booru.unsaved_changes_discard);
+      await flow.driver.tapText(
+        appStrings(tester).booru.unsaved_changes_discard,
+      );
 
       expect(_picker, findsNothing);
       expect(flow.repository.tags.map((e) => e.name), ['cat']);
@@ -227,7 +235,9 @@ void main() {
       await flow.driver.openSearch();
       await flow.driver.addSearchTag('dog');
       await flow.openQueryMenu();
-      await flow.driver.tapText(appStrings(tester).post.detail.add_to_favorites);
+      await flow.driver.tapText(
+        appStrings(tester).post.detail.add_to_favorites,
+      );
       await flow.harness.pumpUntilFound(_picker);
 
       final last = find.descendant(
@@ -259,8 +269,12 @@ void main() {
         },
       );
       await flow.openFavoritesPage();
-      await flow.driver.tapText(appStrings(tester).favorite_tags.filter.no_group);
-      await flow.driver.tapText(appStrings(tester).favorite_tags.filter.by_label);
+      await flow.driver.tapText(
+        appStrings(tester).favorite_tags.filter.no_group,
+      );
+      await flow.driver.tapText(
+        appStrings(tester).favorite_tags.filter.by_label,
+      );
       expect(find.text('cat'), findsOneWidget);
 
       await flow.driver.tapText('ANIMALS');

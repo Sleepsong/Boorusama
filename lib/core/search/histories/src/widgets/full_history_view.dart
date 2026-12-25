@@ -7,6 +7,7 @@ import 'package:kurumi/kurumi.dart';
 import 'package:kurumi/material.dart';
 
 // Project imports:
+import '../../../new_posts/widgets.dart';
 import '../../../../../../core/widgets/widgets.dart';
 import '../../../../../foundation/display.dart';
 import '../../../search/widgets.dart';
@@ -75,14 +76,21 @@ class FullHistoryView extends ConsumerWidget {
                                   left: 16,
                                 ),
                           minTileHeight: kPreferredLayout.isDesktop ? 0 : null,
-                          trailing: IconButton(
-                            onPressed: () => notifier.removeHistory(history),
-                            icon: KurumiIcon(
-                              KurumiIcons.close,
-                              color: Kurumi.themeOf(
-                                context,
-                              ).colorScheme.hintColor,
-                            ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              NewPostCountChip(history: history),
+                              IconButton(
+                                onPressed: () =>
+                                    notifier.removeHistory(history),
+                                icon: KurumiIcon(
+                                  KurumiIcons.close,
+                                  color: Kurumi.themeOf(
+                                    context,
+                                  ).colorScheme.hintColor,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
